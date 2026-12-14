@@ -86,21 +86,21 @@ models:
   #   trust_remote_code: false
   #   enabled: true
 
-  - name: parakeet-tdt-0.6b-v3
-    model_id: nvidia/parakeet-tdt-0.6b-v3
-    backend: nemo_fastconformer
-    supports_pnc: true
-    language: id
-    batch_size: 8
-    trust_remote_code: false
-    enabled: true
+  # - name: parakeet-tdt-0.6b-v3
+  #   model_id: nvidia/parakeet-tdt-0.6b-v3
+  #   backend: nemo_fastconformer
+  #   supports_pnc: true
+  #   language: id
+  #   batch_size: 8
+  #   trust_remote_code: false
+  #   enabled: true
 
-  - name: beo-tdt-0.6b-v1
-    model_id: Xavrir/beo-tdt-0.6b-v1
-    backend: nemo_fastconformer
-    supports_pnc: true
-    language: id
-    batch_size: 8
-    trust_remote_code: false
-    nemo_filename: releases/v0.1-pilot/beo-tdt-0.6b-v0.1-pilot.nemo
-    enabled: true
+  # - name: beo-tdt-0.6b-v1
+  #   model_id: Xavrir/beo-tdt-0.6b-v1
+  #   backend: nemo_fastconformer
+  #   supports_pnc: true
+  #   language: id
+  #   batch_size: 8
+  #   trust_remote_code: false
+  #   nemo_filename: releases/v0.1-pilot/beo-tdt-0.6b-v0.1-pilot.nemo
+  #   enabled: true
