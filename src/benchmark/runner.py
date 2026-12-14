@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 import torch
-from rich.progress import track
+from rich.progress import Progress
 
 from benchmark.config import BenchmarkConfig, DatasetConfig, ModelConfig
 from benchmark.datasets import BenchmarkSample, load_benchmark_samples
@@ -169,18 +169,20 @@ def run_benchmark(cfg: BenchmarkConfig) -> List[BenchmarkResultRow]:
 
                 # Sort by audio duration for length-bucketed batching (minimizes padding waste).
                 order = sorted(range(len(samples)), key=lambda i: samples[i].duration_sec)
-                ordered_samples = [samples[i] for i in order]
+                ordered_audios = [samples[i].audio for i in order]
 
-                ordered_preds: List[str] = []
                 t0 = time.perf_counter()
-                for start in track(
-                    range(0, len(ordered_samples), batch_size),
-                    description=f"{m_cfg.name} -> {d_cfg.name} (bs={batch_size})",
-                ):
-                    batch = ordered_samples[start : start + batch_size]
-                    audios = [s.audio for s in batch]
-                    preds = adapter.transcribe_batch(audios, sampling_rate=16000)
-                    ordered_preds.extend(preds)
+                with Progress() as progress:
+                    task_id = progress.add_task(
+                        f"{m_cfg.name} -> {d_cfg.name} (bs={batch_size})",
+                        total=len(ordered_audios),
+                    )
+                    ordered_preds = adapter.transcribe_all(
+                        ordered_audios,
+                        sampling_rate=16000,
+                        batch_size=batch_size,
+                        on_advance=lambda n: progress.advance(task_id, n),
+                    )
                 wall_time = max(time.perf_counter() - t0, 1e-6)
 
                 predictions = [""] * len(samples)
