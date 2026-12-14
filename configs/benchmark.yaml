@@ -45,17 +45,17 @@ datasets:
     streaming_load: true
     enabled: true
 
-  - name: indspeech_news_lvcsr
-    hf_id: SEACrowd/indspeech_news_lvcsr
-    hf_config: indspeech_news_lvcsr_seacrowd_sptext
-    split: test
-    audio_column: audio
-    text_column: text
-    has_pnc: false
-    in_distribution: false
-    trust_remote_code: true
-    streaming_load: false
-    enabled: true
+  # - name: indspeech_news_lvcsr
+  #   hf_id: SEACrowd/indspeech_news_lvcsr
+  #   hf_config: indspeech_news_lvcsr_seacrowd_sptext
+  #   split: test
+  #   audio_column: audio
+  #   text_column: text
+  #   has_pnc: false
+  #   in_distribution: false
+  #   trust_remote_code: true
+  #   streaming_load: false
+  #   enabled: true
 
 models:
   # --- Target + Core Baselines ---
