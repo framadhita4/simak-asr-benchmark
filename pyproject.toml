@@ -1,0 +1,53 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "simak-asr-benchmark"
+version = "0.1.0"
+description = "Benchmarking suite for Indonesian ASR models (simak-asr-50m-turboctc vs baselines) with and without PnC."
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "torch>=2.4.0",
+    "torchaudio>=2.4.0",
+    "transformers>=4.46.0",
+    "datasets>=2.21.0,<4.0.0",
+    "accelerate>=0.34.0",
+    "safetensors>=0.4.5",
+    "soundfile>=0.12.1",
+    "librosa>=0.10.2",
+    "jiwer>=3.0.4",
+    "numpy>=1.26.0",
+    "pydantic>=2.9.0",
+    "pyyaml>=6.0.2",
+    "rich>=13.9.0",
+]
+
+[project.optional-dependencies]
+conformer-onnx = [
+    "onnxruntime>=1.19.0",
+    "sentencepiece>=0.2.0",
+]
+nemo = [
+    "nemo_toolkit[asr]>=2.0.0",
+]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.7.0",
+]
+
+[project.scripts]
+simak-bench = "benchmark.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/benchmark"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]

@@ -1,0 +1,120 @@
+output_dir: results
+device: auto
+dtype: auto
+batch_size: 8
+max_samples: null
+simak_streaming: false
+save_predictions: true
+
+datasets:
+  - name: fleurs
+    hf_id: google/fleurs
+    hf_config: id_id
+    split: test
+    audio_column: audio
+    text_column: raw_transcription
+    has_pnc: true
+    in_distribution: false
+    trust_remote_code: true
+    streaming_load: false
+    enabled: true
+
+  - name: librivox_indonesia
+    hf_id: indonesian-nlp/librivox-indonesia
+    hf_config: null
+    split: train
+    audio_column: audio
+    text_column: sentence
+    has_pnc: true
+    in_distribution: false
+    trust_remote_code: true
+    streaming_load: false
+    filter_lang_column: language
+    filter_lang_values: [ind, indonesian, id]
+    enabled: true
+
+  - name: gigaspeech2
+    hf_id: speechcolab/gigaspeech2
+    hf_config: id
+    split: test
+    audio_column: wav
+    text_column: text
+    has_pnc: true
+    in_distribution: true
+    trust_remote_code: false
+    streaming_load: true
+    enabled: true
+
+  - name: common_voice_17
+    hf_id: mozilla-foundation/common_voice_17_0
+    hf_config: id
+    split: test
+    audio_column: audio
+    text_column: sentence
+    has_pnc: true
+    in_distribution: true
+    trust_remote_code: true
+    streaming_load: true
+    enabled: true
+
+  - name: titml_idn
+    hf_id: holylovenia/TITML-IDN
+    hf_config: null
+    split: train
+    audio_column: audio
+    text_column: text
+    has_pnc: false
+    in_distribution: false
+    trust_remote_code: false
+    streaming_load: false
+    enabled: true
+
+  - name: minds14
+    hf_id: PolyAI/minds14
+    hf_config: id-ID
+    split: train
+    audio_column: audio
+    text_column: transcription
+    has_pnc: false
+    in_distribution: false
+    trust_remote_code: true
+    streaming_load: false
+    enabled: true
+
+  - name: indspeech_news_lvcsr
+    hf_id: SEACrowd/indspeech_news_lvcsr
+    hf_config: indspeech_news_lvcsr_seacrowd_sptext
+    split: test
+    audio_column: audio
+    text_column: text
+    has_pnc: false
+    in_distribution: false
+    trust_remote_code: true
+    streaming_load: false
+    enabled: true
+
+models:
+  # --- Target + Core Baselines ---
+  - name: simak-asr-50m-turboctc
+    model_id: framadhita/simak-asr-50m-turboctc
+    backend: simak_asr
+    supports_pnc: true
+    language: id
+    trust_remote_code: true
+    enabled: true
+
+  - name: whisper-tiny
+    model_id: openai/whisper-tiny
+    backend: whisper
+    supports_pnc: true
+    language: id
+    trust_remote_code: false
+    enabled: true
+
+  - name: whisper-small
+    model_id: openai/whisper-small
+    backend: whisper
+    supports_pnc: true
+    language: id
+    trust_remote_code: false
+    enabled: true

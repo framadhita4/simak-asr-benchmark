@@ -1,0 +1,23 @@
+# Python & uv
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Benchmark outputs & local caches
+results/
+*.jsonl
+.cache/
+
+# Environment & OS
+.env
+.env.*
+.DS_Store
+Thumbs.db
