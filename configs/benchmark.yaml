@@ -77,14 +77,14 @@ models:
     trust_remote_code: false
     enabled: true
 
-  # - name: whisper-small
-  #   model_id: openai/whisper-small
-  #   backend: whisper
-  #   supports_pnc: true
-  #   language: id
-  #   batch_size: 16
-  #   trust_remote_code: false
-  #   enabled: true
+  - name: whisper-small
+    model_id: openai/whisper-small
+    backend: whisper
+    supports_pnc: true
+    language: id
+    batch_size: 16
+    trust_remote_code: false
+    enabled: true
 
   # - name: parakeet-tdt-0.6b-v3
   #   model_id: nvidia/parakeet-tdt-0.6b-v3
