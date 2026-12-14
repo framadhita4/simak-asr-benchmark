@@ -19,31 +19,31 @@ datasets:
     streaming_load: false
     enabled: true
 
-  - name: librivox_indonesia
-    hf_id: indonesian-nlp/librivox-indonesia
-    hf_config: null
-    split: train
-    audio_column: audio
-    text_column: sentence
-    has_pnc: true
-    in_distribution: false
-    trust_remote_code: true
-    streaming_load: false
-    filter_lang_column: language
-    filter_lang_values: [ind, indonesian, id]
-    enabled: true
+  # - name: librivox_indonesia
+  #   hf_id: indonesian-nlp/librivox-indonesia
+  #   hf_config: null
+  #   split: train
+  #   audio_column: audio
+  #   text_column: sentence
+  #   has_pnc: true
+  #   in_distribution: false
+  #   trust_remote_code: true
+  #   streaming_load: false
+  #   filter_lang_column: language
+  #   filter_lang_values: [ind, indonesian, id]
+  #   enabled: true
 
-  - name: gigaspeech2
-    hf_id: speechcolab/gigaspeech2
-    hf_config: id
-    split: test
-    audio_column: wav
-    text_column: text
-    has_pnc: true
-    in_distribution: true
-    trust_remote_code: false
-    streaming_load: true
-    enabled: true
+  # - name: gigaspeech2
+  #   hf_id: speechcolab/gigaspeech2
+  #   hf_config: id
+  #   split: test
+  #   audio_column: wav
+  #   text_column: text
+  #   has_pnc: true
+  #   in_distribution: true
+  #   trust_remote_code: false
+  #   streaming_load: true
+  #   enabled: true
 
   # - name: indspeech_news_lvcsr
   #   hf_id: SEACrowd/indspeech_news_lvcsr
