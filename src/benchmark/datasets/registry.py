@@ -5,8 +5,8 @@ from typing import Any, Dict, Iterable, List, Optional
 from datasets import Audio, load_dataset
 from huggingface_hub import hf_hub_download
 
-from simak_benchmark.config import DatasetConfig
-from simak_benchmark.datasets.audio import TARGET_SAMPLE_RATE, to_mono_16k
+from benchmark.config import DatasetConfig
+from benchmark.datasets.audio import TARGET_SAMPLE_RATE, to_mono_16k
 
 _TEXT_FALLBACK_COLUMNS = ("raw_transcription", "transcription", "sentence", "text")
 

@@ -33,6 +33,7 @@ class ModelConfig(BaseModel):
     language: str = "id"
     batch_size: Optional[int] = None
     trust_remote_code: bool = False
+    nemo_filename: Optional[str] = None
     enabled: bool = True
 
 

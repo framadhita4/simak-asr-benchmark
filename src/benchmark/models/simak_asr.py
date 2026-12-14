@@ -5,7 +5,7 @@ import numpy as np
 import torch
 from transformers import AutoModelForCTC, AutoProcessor
 
-from simak_benchmark.models.base import ASRModelAdapter, resolve_device, resolve_dtype
+from benchmark.models.base import ASRModelAdapter, resolve_device, resolve_dtype
 
 
 class SimakASRAdapter(ASRModelAdapter):

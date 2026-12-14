@@ -3,8 +3,8 @@ from pathlib import Path
 from rich.console import Console
 from rich.table import Table
 
-from simak_benchmark.config import load_config
-from simak_benchmark.runner import run_benchmark
+from benchmark.config import load_config
+from benchmark.runner import run_benchmark
 
 DEFAULT_CONFIG = Path("configs/benchmark.yaml")
 console = Console()

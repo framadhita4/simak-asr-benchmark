@@ -10,10 +10,10 @@ import torch
 from rich.console import Console
 from rich.progress import track
 
-from simak_benchmark.config import BenchmarkConfig, DatasetConfig, ModelConfig
-from simak_benchmark.datasets import BenchmarkSample, load_benchmark_samples
-from simak_benchmark.evaluation import compute_asr_metrics, normalize_no_pnc, normalize_pnc
-from simak_benchmark.models import create_model_adapter
+from benchmark.config import BenchmarkConfig, DatasetConfig, ModelConfig
+from benchmark.datasets import BenchmarkSample, load_benchmark_samples
+from benchmark.evaluation import compute_asr_metrics, normalize_no_pnc, normalize_pnc
+from benchmark.models import create_model_adapter
 
 console = Console()
 

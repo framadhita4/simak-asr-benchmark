@@ -4,7 +4,7 @@ from typing import Dict, List, Optional
 
 import jiwer
 
-from simak_benchmark.evaluation.normalizer import (
+from benchmark.evaluation.normalizer import (
     extract_word_casing,
     normalize_no_pnc,
     normalize_pnc,

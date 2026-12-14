@@ -1,8 +1,8 @@
-from simak_benchmark.config import ModelConfig
-from simak_benchmark.models.base import ASRModelAdapter
-from simak_benchmark.models.conformer import NeMoFastConformerAdapter
-from simak_benchmark.models.simak_asr import SimakASRAdapter
-from simak_benchmark.models.whisper import WhisperAdapter
+from benchmark.config import ModelConfig
+from benchmark.models.base import ASRModelAdapter
+from benchmark.models.conformer import NeMoFastConformerAdapter
+from benchmark.models.simak_asr import SimakASRAdapter
+from benchmark.models.whisper import WhisperAdapter
 
 
 def create_model_adapter(
@@ -39,5 +39,6 @@ def create_model_adapter(
             supports_pnc=cfg.supports_pnc,
             language=cfg.language,
             device=device,
+            nemo_filename=cfg.nemo_filename,
         )
     raise ValueError(f"Unsupported model backend: {cfg.backend}")

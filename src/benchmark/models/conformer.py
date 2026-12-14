@@ -1,17 +1,20 @@
+"""NeMo FastConformer / Parakeet-TDT adapter."""
+
 import gc
 import tempfile
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 import numpy as np
 import soundfile as sf
 import torch
+from huggingface_hub import HfApi, hf_hub_download
 
-from simak_benchmark.models.base import ASRModelAdapter, resolve_device
+from benchmark.models.base import ASRModelAdapter, resolve_device
 
 
 class NeMoFastConformerAdapter(ASRModelAdapter):
-    """Adapter for NVIDIA NeMo FastConformer checkpoints (requires `[nemo]` extra)."""
+    """Adapter for NVIDIA NeMo FastConformer/Parakeet checkpoints (requires `[nemo]` extra)."""
 
     def __init__(
         self,
@@ -20,9 +23,11 @@ class NeMoFastConformerAdapter(ASRModelAdapter):
         supports_pnc: bool = False,
         language: str = "id",
         device: str = "auto",
+        nemo_filename: Optional[str] = None,
     ) -> None:
         super().__init__(name=name, model_id=model_id, supports_pnc=supports_pnc, language=language)
         self.device = resolve_device(device)
+        self.nemo_filename = nemo_filename
         self._model = None
 
     def load(self) -> None:
@@ -34,7 +39,27 @@ class NeMoFastConformerAdapter(ASRModelAdapter):
                 "Install it with: uv sync --extra nemo"
             ) from exc
 
-        self._model = nemo_asr.models.ASRModel.from_pretrained(model_name=self.model_id)
+        if self.nemo_filename:
+            nemo_path = hf_hub_download(repo_id=self.model_id, filename=self.nemo_filename)
+            self._model = nemo_asr.models.ASRModel.restore_from(
+                restore_path=nemo_path, map_location=self.device
+            )
+        else:
+            try:
+                self._model = nemo_asr.models.ASRModel.from_pretrained(
+                    model_name=self.model_id, map_location=self.device
+                )
+            except Exception:
+                # Fall back to nested `.nemo` discovery when repo root lacks config.
+                files = HfApi().list_repo_files(repo_id=self.model_id)
+                nemo_files = sorted(f for f in files if f.endswith(".nemo"))
+                if not nemo_files:
+                    raise
+                nemo_path = hf_hub_download(repo_id=self.model_id, filename=nemo_files[0])
+                self._model = nemo_asr.models.ASRModel.restore_from(
+                    restore_path=nemo_path, map_location=self.device
+                )
+
         self._model = self._model.to(self.device)
         self._model.eval()
         self._num_parameters = sum(p.numel() for p in self._model.parameters())
