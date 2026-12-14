@@ -157,6 +157,7 @@ def run_benchmark(cfg: BenchmarkConfig) -> List[BenchmarkResultRow]:
         )
         adapter.load()
         batch_size = m_cfg.batch_size or cfg.batch_size
+        logger.info("Running '%s' with batch_size=%d", m_cfg.name, batch_size)
 
         try:
             for d_cfg in selected_datasets:
@@ -166,17 +167,25 @@ def run_benchmark(cfg: BenchmarkConfig) -> List[BenchmarkResultRow]:
                 if torch.cuda.is_available():
                     torch.cuda.reset_peak_memory_stats()
 
-                predictions: List[str] = []
+                # Sort by audio duration for length-bucketed batching (minimizes padding waste).
+                order = sorted(range(len(samples)), key=lambda i: samples[i].duration_sec)
+                ordered_samples = [samples[i] for i in order]
+
+                ordered_preds: List[str] = []
                 t0 = time.perf_counter()
                 for start in track(
-                    range(0, len(samples), batch_size),
-                    description=f"{m_cfg.name} -> {d_cfg.name}",
+                    range(0, len(ordered_samples), batch_size),
+                    description=f"{m_cfg.name} -> {d_cfg.name} (bs={batch_size})",
                 ):
-                    batch = samples[start : start + batch_size]
+                    batch = ordered_samples[start : start + batch_size]
                     audios = [s.audio for s in batch]
                     preds = adapter.transcribe_batch(audios, sampling_rate=16000)
-                    predictions.extend(preds)
+                    ordered_preds.extend(preds)
                 wall_time = max(time.perf_counter() - t0, 1e-6)
+
+                predictions = [""] * len(samples)
+                for orig_idx, pred in zip(order, ordered_preds):
+                    predictions[orig_idx] = pred
 
                 audio_dur = sum(s.duration_sec for s in samples)
                 rtfx = audio_dur / wall_time

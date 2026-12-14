@@ -45,42 +45,6 @@ datasets:
     streaming_load: true
     enabled: true
 
-  - name: common_voice_17
-    hf_id: mozilla-foundation/common_voice_17_0
-    hf_config: id
-    split: test
-    audio_column: audio
-    text_column: sentence
-    has_pnc: true
-    in_distribution: true
-    trust_remote_code: true
-    streaming_load: true
-    enabled: true
-
-  - name: titml_idn
-    hf_id: holylovenia/TITML-IDN
-    hf_config: null
-    split: train
-    audio_column: audio
-    text_column: text
-    has_pnc: false
-    in_distribution: false
-    trust_remote_code: false
-    streaming_load: false
-    enabled: true
-
-  - name: minds14
-    hf_id: PolyAI/minds14
-    hf_config: id-ID
-    split: train
-    audio_column: audio
-    text_column: transcription
-    has_pnc: false
-    in_distribution: false
-    trust_remote_code: true
-    streaming_load: false
-    enabled: true
-
   - name: indspeech_news_lvcsr
     hf_id: SEACrowd/indspeech_news_lvcsr
     hf_config: indspeech_news_lvcsr_seacrowd_sptext
@@ -100,6 +64,7 @@ models:
     backend: simak_asr
     supports_pnc: true
     language: id
+    batch_size: 32
     trust_remote_code: true
     enabled: true
 
@@ -108,6 +73,7 @@ models:
     backend: whisper
     supports_pnc: true
     language: id
+    batch_size: 32
     trust_remote_code: false
     enabled: true
 
@@ -116,6 +82,7 @@ models:
     backend: whisper
     supports_pnc: true
     language: id
+    batch_size: 16
     trust_remote_code: false
     enabled: true
 
@@ -124,6 +91,7 @@ models:
     backend: nemo_fastconformer
     supports_pnc: true
     language: id
+    batch_size: 8
     trust_remote_code: false
     enabled: true
 
@@ -132,6 +100,7 @@ models:
     backend: nemo_fastconformer
     supports_pnc: true
     language: id
+    batch_size: 8
     trust_remote_code: false
     nemo_filename: releases/v0.1-pilot/beo-tdt-0.6b-v0.1-pilot.nemo
     enabled: true
