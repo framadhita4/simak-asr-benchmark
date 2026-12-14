@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import List, Optional
+from typing import Callable, List, Optional, Sequence
 
 import numpy as np
 import torch
@@ -51,6 +51,25 @@ class ASRModelAdapter(ABC):
     @abstractmethod
     def transcribe_batch(self, audios: List[np.ndarray], sampling_rate: int = 16000) -> List[str]:
         """Transcribe a batch of 1D float32 mono waveforms at `sampling_rate`."""
+
+    def transcribe_all(
+        self,
+        audios: Sequence[np.ndarray],
+        sampling_rate: int = 16000,
+        batch_size: int = 8,
+        on_advance: Optional[Callable[[int], None]] = None,
+    ) -> List[str]:
+        """Transcribe all waveforms in `audios`, optionally reporting progress via `on_advance`."""
+        if batch_size < 1:
+            raise ValueError(f"batch_size must be >= 1, got {batch_size}")
+        preds: List[str] = []
+        for start in range(0, len(audios), batch_size):
+            batch = list(audios[start : start + batch_size])
+            batch_preds = self.transcribe_batch(batch, sampling_rate=sampling_rate)
+            preds.extend(batch_preds)
+            if on_advance is not None:
+                on_advance(len(batch_preds))
+        return preds
 
     @abstractmethod
     def unload(self) -> None:
