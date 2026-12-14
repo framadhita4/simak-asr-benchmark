@@ -7,8 +7,10 @@ from huggingface_hub import hf_hub_download
 
 from benchmark.config import DatasetConfig
 from benchmark.datasets.audio import TARGET_SAMPLE_RATE, to_mono_16k
+from benchmark.logging_utils import get_logger
 
 _TEXT_FALLBACK_COLUMNS = ("raw_transcription", "transcription", "sentence", "text")
+logger = get_logger("benchmark.datasets")
 
 
 @dataclass
@@ -23,6 +25,7 @@ class BenchmarkSample:
 def _load_gigaspeech2_transcripts(hf_id: str, lang: str, split: str) -> Dict[str, str]:
     """Download and parse `<segment_id>\\t<text>` TSV for GigaSpeech 2."""
     tsv_relpath = f"data/{lang}/{split}.tsv"
+    logger.info("[HF Download] Fetching transcript TSV %s:%s", hf_id, tsv_relpath)
     tsv_path = Path(
         hf_hub_download(repo_id=hf_id, filename=tsv_relpath, repo_type="dataset")
     )
@@ -77,6 +80,14 @@ def load_benchmark_samples(
     if cfg.hf_config is not None:
         load_kwargs["name"] = cfg.hf_config
 
+    logger.info(
+        "[HF Download] Downloading/loading dataset '%s' (repo=%s, config=%s, split=%s, streaming=%s)...",
+        cfg.name,
+        cfg.hf_id,
+        cfg.hf_config,
+        cfg.split,
+        cfg.streaming_load,
+    )
     dataset: Iterable[Dict[str, Any]] = load_dataset(**load_kwargs)
     if hasattr(dataset, "cast_column"):
         try:
@@ -85,6 +96,7 @@ def load_benchmark_samples(
             # Streaming WebDataset archives or custom columns may decode during iteration.
             pass
 
+    logger.info("Decoding and resampling '%s' audio samples to 16 kHz...", cfg.name)
     samples: List[BenchmarkSample] = []
     for idx, row in enumerate(dataset):
         if not _matches_lang_filter(row, cfg):
@@ -118,6 +130,8 @@ def load_benchmark_samples(
                 reference_text=ref_text,
             )
         )
+        if len(samples) % 200 == 0:
+            logger.info("  [%s] decoded %d samples...", cfg.name, len(samples))
 
         if max_samples is not None and len(samples) >= max_samples:
             break

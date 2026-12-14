@@ -1,17 +1,28 @@
+"""Argument-free CLI entrypoint for simak-asr-benchmark."""
+
 from pathlib import Path
 
-from rich.console import Console
-from rich.table import Table
-
-from benchmark.config import load_config
-from benchmark.runner import run_benchmark
-
 DEFAULT_CONFIG = Path("configs/benchmark.yaml")
-console = Console()
 
 
 def main() -> None:
     """Run the Indonesian ASR benchmark across all configured models and datasets."""
+    # Print immediately before heavy ML imports (torch/transformers/datasets) finish loading.
+    print("Initializing simak-bench (loading PyTorch/Hugging Face libraries)...", flush=True)
+
+    from rich.console import Console
+    from rich.table import Table
+
+    from benchmark.config import load_config
+    from benchmark.logging_utils import configure_logging, ensure_hf_auth, get_logger
+    from benchmark.runner import run_benchmark
+
+    configure_logging()
+    logger = get_logger("benchmark.cli")
+    ensure_hf_auth(logger)
+    console = Console()
+
+    logger.info("Loading benchmark config from %s", DEFAULT_CONFIG)
     cfg = load_config(DEFAULT_CONFIG)
     rows = run_benchmark(cfg)
 

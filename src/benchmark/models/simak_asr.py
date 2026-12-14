@@ -1,11 +1,15 @@
 import gc
+import time
 from typing import List, Optional
 
 import numpy as np
 import torch
 from transformers import AutoModelForCTC, AutoProcessor
 
+from benchmark.logging_utils import get_logger
 from benchmark.models.base import ASRModelAdapter, resolve_device, resolve_dtype
+
+logger = get_logger("benchmark.models.simak_asr")
 
 
 class SimakASRAdapter(ASRModelAdapter):
@@ -31,8 +35,16 @@ class SimakASRAdapter(ASRModelAdapter):
         self.model = None
 
     def load(self) -> None:
+        t0 = time.perf_counter()
+        logger.info("[HF Download] Downloading/loading processor for %s...", self.model_id)
         self.processor = AutoProcessor.from_pretrained(
             self.model_id, trust_remote_code=self.trust_remote_code
+        )
+        logger.info(
+            "[HF Download] Downloading/loading model weights for %s (%s, %s)...",
+            self.model_id,
+            self.device,
+            self.dtype,
         )
         self.model = AutoModelForCTC.from_pretrained(
             self.model_id,
@@ -41,6 +53,12 @@ class SimakASRAdapter(ASRModelAdapter):
         ).to(self.device)
         self.model.eval()
         self._num_parameters = sum(p.numel() for p in self.model.parameters())
+        logger.info(
+            "Loaded %s (%.1fM params) in %.1fs",
+            self.model_id,
+            self._num_parameters / 1e6,
+            time.perf_counter() - t0,
+        )
 
     @torch.inference_mode()
     def _transcribe_streaming_single(self, audio: np.ndarray, sampling_rate: int) -> str:

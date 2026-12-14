@@ -7,15 +7,15 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 import torch
-from rich.console import Console
 from rich.progress import track
 
 from benchmark.config import BenchmarkConfig, DatasetConfig, ModelConfig
 from benchmark.datasets import BenchmarkSample, load_benchmark_samples
 from benchmark.evaluation import compute_asr_metrics, normalize_no_pnc, normalize_pnc
+from benchmark.logging_utils import get_logger
 from benchmark.models import create_model_adapter
 
-console = Console()
+logger = get_logger("benchmark.runner")
 
 
 @dataclass
@@ -109,22 +109,6 @@ def _write_reports(output_dir: Path, rows: List[BenchmarkResultRow]) -> None:
     (output_dir / "report.md").write_text("\n".join(md_lines) + "\n", encoding="utf-8")
 
 
-def run_benchmark(
-    cfg: BenchmarkConfig,
-    model_names: Optional[List[str]] = None,
-    dataset_names: Optional[List[str]] = None,
-) -> List[BenchmarkResultRow]:
-    """Run configured models across configured datasets and write benchmark artifacts."""
-    selected_datasets: List[DatasetConfig] = [
-        d
-        for d in cfg.datasets
-        if (d.name in dataset_names if dataset_names else d.enabled)
-    ]
-    selected_models: List[ModelConfig] = [
-        m
-        for m in cfg.models
-        if (m.name in model_names if model_names else m.enabled)
-    ]
 def run_benchmark(cfg: BenchmarkConfig) -> List[BenchmarkResultRow]:
     """Run all configured models across all configured datasets and write benchmark artifacts."""
     selected_datasets: List[DatasetConfig] = [d for d in cfg.datasets if d.enabled]
@@ -135,24 +119,36 @@ def run_benchmark(cfg: BenchmarkConfig) -> List[BenchmarkResultRow]:
     if not selected_models:
         raise ValueError("No models selected to benchmark.")
 
+    logger.info(
+        "Benchmark plan: %d model(s) [%s] x %d dataset(s) [%s]",
+        len(selected_models),
+        ", ".join(m.name for m in selected_models),
+        len(selected_datasets),
+        ", ".join(d.name for d in selected_datasets),
+    )
+
     loaded_datasets: Dict[str, List[BenchmarkSample]] = {}
     for d_cfg in selected_datasets:
-        console.print(f"[bold cyan]Loading dataset:[/] {d_cfg.name} ({d_cfg.hf_id})")
+        logger.info("Preparing dataset '%s' (%s)...", d_cfg.name, d_cfg.hf_id)
         samples = load_benchmark_samples(d_cfg, max_samples=cfg.max_samples)
         if not samples:
-            console.print(f"[yellow]Warning:[/] {d_cfg.name} returned 0 samples, skipping.")
+            logger.warning("Dataset '%s' returned 0 samples, skipping.", d_cfg.name)
             continue
         loaded_datasets[d_cfg.name] = samples
         total_dur = sum(s.duration_sec for s in samples)
-        console.print(
-            f"  Loaded {len(samples)} samples ({total_dur / 60.0:.2f} min), "
-            f"has_pnc={d_cfg.has_pnc}, in_dist={d_cfg.in_distribution}"
+        logger.info(
+            "Dataset '%s' ready: %d samples (%.2f min), has_pnc=%s, in_dist=%s",
+            d_cfg.name,
+            len(samples),
+            total_dur / 60.0,
+            d_cfg.has_pnc,
+            d_cfg.in_distribution,
         )
 
     results: List[BenchmarkResultRow] = []
 
     for m_cfg in selected_models:
-        console.print(f"\n[bold green]Loading model:[/] {m_cfg.name} ({m_cfg.model_id})")
+        logger.info("Preparing model '%s' (%s, backend=%s)...", m_cfg.name, m_cfg.model_id, m_cfg.backend)
         adapter = create_model_adapter(
             m_cfg,
             device=cfg.device,
@@ -228,6 +224,14 @@ def run_benchmark(cfg: BenchmarkConfig) -> List[BenchmarkResultRow]:
                 )
                 results.append(row)
                 _write_reports(cfg.output_dir, results)
+                logger.info(
+                    "Finished %s on %s: WER(No-PnC)=%.2f%%, WER(PnC)=%s, RTFx=%.1fx",
+                    m_cfg.name,
+                    d_cfg.name,
+                    row.wer_no_pnc * 100.0,
+                    f"{row.wer_pnc * 100:.2f}%" if row.wer_pnc is not None else "-",
+                    row.rtfx,
+                )
         finally:
             adapter.unload()
 

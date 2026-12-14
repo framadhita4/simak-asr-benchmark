@@ -1,11 +1,15 @@
 import gc
+import time
 from typing import List
 
 import numpy as np
 import torch
 from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor, pipeline
 
+from benchmark.logging_utils import get_logger
 from benchmark.models.base import ASRModelAdapter, resolve_device, resolve_dtype
+
+logger = get_logger("benchmark.models.whisper")
 
 
 class WhisperAdapter(ASRModelAdapter):
@@ -27,7 +31,15 @@ class WhisperAdapter(ASRModelAdapter):
         self._model = None
 
     def load(self) -> None:
+        t0 = time.perf_counter()
+        logger.info("[HF Download] Downloading/loading Whisper processor for %s...", self.model_id)
         processor = AutoProcessor.from_pretrained(self.model_id)
+        logger.info(
+            "[HF Download] Downloading/loading Whisper weights for %s (%s, %s)...",
+            self.model_id,
+            self.device,
+            self.dtype,
+        )
         self._model = AutoModelForSpeechSeq2Seq.from_pretrained(
             self.model_id,
             torch_dtype=self.dtype,
@@ -44,6 +56,12 @@ class WhisperAdapter(ASRModelAdapter):
             chunk_length_s=30,
             torch_dtype=self.dtype,
             device=self.device,
+        )
+        logger.info(
+            "Loaded %s (%.1fM params) in %.1fs",
+            self.model_id,
+            self._num_parameters / 1e6,
+            time.perf_counter() - t0,
         )
 
     @torch.inference_mode()

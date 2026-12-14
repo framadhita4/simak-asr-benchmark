@@ -2,6 +2,7 @@
 
 import gc
 import tempfile
+import time
 from pathlib import Path
 from typing import List, Optional
 
@@ -10,7 +11,10 @@ import soundfile as sf
 import torch
 from huggingface_hub import HfApi, hf_hub_download
 
+from benchmark.logging_utils import get_logger
 from benchmark.models.base import ASRModelAdapter, resolve_device
+
+logger = get_logger("benchmark.models.conformer")
 
 
 class NeMoFastConformerAdapter(ASRModelAdapter):
@@ -31,6 +35,7 @@ class NeMoFastConformerAdapter(ASRModelAdapter):
         self._model = None
 
     def load(self) -> None:
+        t0 = time.perf_counter()
         try:
             import nemo.collections.asr as nemo_asr  # type: ignore[import-not-found]
         except ImportError as exc:
@@ -40,21 +45,36 @@ class NeMoFastConformerAdapter(ASRModelAdapter):
             ) from exc
 
         if self.nemo_filename:
+            logger.info(
+                "[HF Download] Downloading NeMo checkpoint %s:%s...",
+                self.model_id,
+                self.nemo_filename,
+            )
             nemo_path = hf_hub_download(repo_id=self.model_id, filename=self.nemo_filename)
+            logger.info("Restoring NeMo model from %s...", nemo_path)
             self._model = nemo_asr.models.ASRModel.restore_from(
                 restore_path=nemo_path, map_location=self.device
             )
         else:
             try:
+                logger.info(
+                    "[HF Download] Downloading/loading NeMo model %s via from_pretrained...",
+                    self.model_id,
+                )
                 self._model = nemo_asr.models.ASRModel.from_pretrained(
                     model_name=self.model_id, map_location=self.device
                 )
             except Exception:
                 # Fall back to nested `.nemo` discovery when repo root lacks config.
+                logger.info(
+                    "[HF Download] Scanning %s for nested .nemo checkpoint...",
+                    self.model_id,
+                )
                 files = HfApi().list_repo_files(repo_id=self.model_id)
                 nemo_files = sorted(f for f in files if f.endswith(".nemo"))
                 if not nemo_files:
                     raise
+                logger.info("[HF Download] Downloading %s:%s...", self.model_id, nemo_files[0])
                 nemo_path = hf_hub_download(repo_id=self.model_id, filename=nemo_files[0])
                 self._model = nemo_asr.models.ASRModel.restore_from(
                     restore_path=nemo_path, map_location=self.device
@@ -63,6 +83,12 @@ class NeMoFastConformerAdapter(ASRModelAdapter):
         self._model = self._model.to(self.device)
         self._model.eval()
         self._num_parameters = sum(p.numel() for p in self._model.parameters())
+        logger.info(
+            "Loaded %s (%.1fM params) in %.1fs",
+            self.model_id,
+            self._num_parameters / 1e6,
+            time.perf_counter() - t0,
+        )
 
     def transcribe_batch(self, audios: List[np.ndarray], sampling_rate: int = 16000) -> List[str]:
         if self._model is None:
