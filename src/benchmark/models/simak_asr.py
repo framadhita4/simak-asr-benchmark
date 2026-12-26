@@ -29,6 +29,7 @@ class SimakASRAdapter(ASRModelAdapter):
         super().__init__(name=name, model_id=model_id, supports_pnc=supports_pnc, language=language)
         self.device = resolve_device(device)
         self.dtype = resolve_dtype(dtype, self.device)
+        self._dtype = self.dtype
         self.streaming = streaming
         self.trust_remote_code = trust_remote_code
         self.processor = None

@@ -1,5 +1,6 @@
 """NeMo FastConformer / Parakeet-TDT adapter."""
 
+import contextlib
 import gc
 import tempfile
 import time
@@ -12,7 +13,7 @@ import torch
 from huggingface_hub import HfApi, hf_hub_download
 
 from benchmark.logging_utils import get_logger
-from benchmark.models.base import ASRModelAdapter, resolve_device
+from benchmark.models.base import ASRModelAdapter, resolve_device, resolve_dtype
 
 logger = get_logger("benchmark.models.conformer")
 
@@ -27,12 +28,16 @@ class NeMoFastConformerAdapter(ASRModelAdapter):
         supports_pnc: bool = False,
         language: str = "id",
         device: str = "auto",
+        dtype: str = "auto",
         nemo_filename: Optional[str] = None,
     ) -> None:
         super().__init__(name=name, model_id=model_id, supports_pnc=supports_pnc, language=language)
         self.device = resolve_device(device)
+        self.dtype = resolve_dtype(dtype, self.device)
+        self._dtype = self.dtype
         self.nemo_filename = nemo_filename
         self._model = None
+        self._supports_array_input: Optional[bool] = None
 
     def load(self) -> None:
         t0 = time.perf_counter()
@@ -84,23 +89,55 @@ class NeMoFastConformerAdapter(ASRModelAdapter):
         self._model.eval()
         self._num_parameters = sum(p.numel() for p in self._model.parameters())
         logger.info(
-            "Loaded %s (%.1fM params) in %.1fs",
+            "Loaded %s (%.1fM params, %s%s) in %.1fs",
             self.model_id,
             self._num_parameters / 1e6,
+            self.dtype_name,
+            " AMP autocast" if self._uses_amp() else "",
             time.perf_counter() - t0,
         )
 
-    def transcribe_batch(self, audios: List[np.ndarray], sampling_rate: int = 16000) -> List[str]:
-        if self._model is None:
-            raise RuntimeError("NeMoFastConformerAdapter must be loaded before transcription.")
+    def _uses_amp(self) -> bool:
+        return self.device.type == "cuda" and self.dtype in (torch.float16, torch.bfloat16)
 
+    def _autocast_ctx(self):
+        if self._uses_amp():
+            return torch.amp.autocast(device_type="cuda", dtype=self.dtype)
+        return contextlib.nullcontext()
+
+    def _transcribe_via_wav(self, audios: List[np.ndarray], sampling_rate: int) -> list:
+        assert self._model is not None
         with tempfile.TemporaryDirectory() as tmpdir:
             paths: List[str] = []
             for idx, audio in enumerate(audios):
                 wav_path = str(Path(tmpdir) / f"utt_{idx}.wav")
                 sf.write(wav_path, audio, sampling_rate)
                 paths.append(wav_path)
-            outputs = self._model.transcribe(paths, batch_size=len(paths), verbose=False)
+            with self._autocast_ctx():
+                return self._model.transcribe(paths, batch_size=len(paths), verbose=False)
+
+    @torch.inference_mode()
+    def transcribe_batch(self, audios: List[np.ndarray], sampling_rate: int = 16000) -> List[str]:
+        if self._model is None:
+            raise RuntimeError("NeMoFastConformerAdapter must be loaded before transcription.")
+        if not audios:
+            return []
+
+        if self._supports_array_input is not False:
+            try:
+                with self._autocast_ctx():
+                    outputs = self._model.transcribe(audios, batch_size=len(audios), verbose=False)
+                self._supports_array_input = True
+            except (TypeError, ValueError) as exc:
+                logger.warning(
+                    "NeMo version for %s rejected in-memory arrays (%s); falling back to temp WAV I/O.",
+                    self.model_id,
+                    exc,
+                )
+                self._supports_array_input = False
+                outputs = self._transcribe_via_wav(audios, sampling_rate)
+        else:
+            outputs = self._transcribe_via_wav(audios, sampling_rate)
 
         texts: List[str] = []
         for item in outputs:

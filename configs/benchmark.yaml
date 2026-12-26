@@ -1,7 +1,16 @@
 output_dir: results
 device: auto
 dtype: auto
+# Use float16 explicitly for T4 (Turing SM 7.5 lacks hardware BF16/TF32 Tensor Cores).
+dtype: float16
 batch_size: 8
+warmup_batches: 1
+# Enable via YAML or --auto-tune-batch to find the largest batch within target_vram_fraction.
+auto_tune_batch: false
+target_vram_fraction: 0.85
+max_auto_batch_size: 256
+# Optional dynamic duration cap (seconds of padded audio per batch). Set e.g. 240.0 for T4.
+max_audio_sec_per_batch: null
 max_samples: null
 simak_streaming: false
 save_predictions: true
@@ -19,52 +28,54 @@ datasets:
     streaming_load: false
     enabled: true
 
-  # - name: librivox_indonesia
-  #   hf_id: indonesian-nlp/librivox-indonesia
-  #   hf_config: null
-  #   split: train
-  #   audio_column: audio
-  #   text_column: sentence
-  #   has_pnc: true
-  #   in_distribution: false
-  #   trust_remote_code: true
-  #   streaming_load: false
-  #   filter_lang_column: language
-  #   filter_lang_values: [ind, indonesian, id]
-  #   enabled: true
+  - name: librivox_indonesia
+    hf_id: indonesian-nlp/librivox-indonesia
+    hf_config: null
+    split: train
+    audio_column: audio
+    text_column: sentence
+    has_pnc: true
+    in_distribution: false
+    trust_remote_code: true
+    streaming_load: false
+    filter_lang_column: language
+    filter_lang_values: [ind, indonesian, id]
+    enabled: true
 
-  # - name: gigaspeech2
-  #   hf_id: speechcolab/gigaspeech2
-  #   hf_config: id
-  #   split: test
-  #   audio_column: wav
-  #   text_column: text
-  #   has_pnc: true
-  #   in_distribution: true
-  #   trust_remote_code: false
-  #   streaming_load: true
-  #   enabled: true
+  - name: gigaspeech2
+    hf_id: speechcolab/gigaspeech2
+    hf_config: id
+    split: test
+    audio_column: wav
+    text_column: text
+    has_pnc: true
+    in_distribution: true
+    trust_remote_code: false
+    streaming_load: true
+    enabled: true
 
-  # - name: indspeech_news_lvcsr
-  #   hf_id: SEACrowd/indspeech_news_lvcsr
-  #   hf_config: indspeech_news_lvcsr_seacrowd_sptext
-  #   split: test
-  #   audio_column: audio
-  #   text_column: text
-  #   has_pnc: false
-  #   in_distribution: false
-  #   trust_remote_code: true
-  #   streaming_load: false
-  #   enabled: true
+  - name: indspeech_news_lvcsr
+    hf_id: SEACrowd/indspeech_news_lvcsr
+    hf_config: indspeech_news_lvcsr_seacrowd_sptext
+    split: test
+    audio_column: audio
+    text_column: text
+    has_pnc: false
+    in_distribution: false
+    trust_remote_code: true
+    streaming_load: false
+    enabled: true
 
 models:
   # --- Target + Core Baselines ---
+  # --- Target + Core Baselines (batch_size tuned as T4 16GB FP16 starting points) ---
   - name: simak-asr-50m-turboctc
     model_id: framadhita/simak-asr-50m-turboctc
     backend: simak_asr
     supports_pnc: true
     language: id
     batch_size: 32
+    batch_size: 64
     trust_remote_code: true
     enabled: true
 
@@ -74,33 +85,72 @@ models:
     supports_pnc: true
     language: id
     batch_size: 32
+    batch_size: 64
     trust_remote_code: false
     enabled: true
 
   - name: whisper-small
     model_id: openai/whisper-small
+  - name: whisper-base
+    model_id: openai/whisper-base
     backend: whisper
     supports_pnc: true
     language: id
     batch_size: 16
+    batch_size: 64
     trust_remote_code: false
     enabled: true
 
-  # - name: parakeet-tdt-0.6b-v3
-  #   model_id: nvidia/parakeet-tdt-0.6b-v3
-  #   backend: nemo_fastconformer
-  #   supports_pnc: true
-  #   language: id
-  #   batch_size: 8
-  #   trust_remote_code: false
-  #   enabled: true
+  - name: whisper-base
+    model_id: openai/whisper-base
+  - name: whisper-small
+    model_id: openai/whisper-small
+    backend: whisper
+    supports_pnc: true
+    language: id
+    batch_size: 8
+    batch_size: 32
+    trust_remote_code: false
+    enabled: true
 
-  # - name: beo-tdt-0.6b-v1
-  #   model_id: Xavrir/beo-tdt-0.6b-v1
-  #   backend: nemo_fastconformer
-  #   supports_pnc: true
-  #   language: id
-  #   batch_size: 8
-  #   trust_remote_code: false
-  #   nemo_filename: releases/v0.1-pilot/beo-tdt-0.6b-v0.1-pilot.nemo
-  #   enabled: true
+  - name: whisper-large-v3-turbo
+    model_id: openai/whisper-base
+    model_id: openai/whisper-large-v3-turbo
+    backend: whisper
+    supports_pnc: true
+    language: id
+    batch_size: 8
+    batch_size: 16
+    trust_remote_code: false
+    enabled: true
+
+  - name: cahya-whisper-medium-id
+    model_id: cahya/whisper-medium-id
+    backend: whisper
+    supports_pnc: true
+    language: id
+    batch_size: 8
+    batch_size: 16
+    trust_remote_code: false
+    enabled: true
+
+  - name: parakeet-tdt-0.6b-v3
+    model_id: nvidia/parakeet-tdt-0.6b-v3
+    backend: nemo_fastconformer
+    supports_pnc: true
+    language: id
+    batch_size: 8
+    batch_size: 16
+    trust_remote_code: false
+    enabled: true
+
+  - name: beo-tdt-0.6b-v1
+    model_id: Xavrir/beo-tdt-0.6b-v1
+    backend: nemo_fastconformer
+    supports_pnc: true
+    language: id
+    batch_size: 8
+    batch_size: 16
+    trust_remote_code: false
+    nemo_filename: releases/v0.1-pilot/beo-tdt-0.6b-v0.1-pilot.nemo
+    enabled: true

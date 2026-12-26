@@ -39,6 +39,7 @@ def create_model_adapter(
             supports_pnc=cfg.supports_pnc,
             language=cfg.language,
             device=device,
+            dtype=dtype,
             nemo_filename=cfg.nemo_filename,
         )
     raise ValueError(f"Unsupported model backend: {cfg.backend}")

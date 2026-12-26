@@ -1,13 +1,13 @@
 import gc
 import time
-from typing import Any, Dict, List
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 import numpy as np
 import torch
 from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor
 
 from benchmark.logging_utils import get_logger
-from benchmark.models.base import ASRModelAdapter, resolve_device, resolve_dtype
+from benchmark.models.base import ASRModelAdapter, build_batches, resolve_device, resolve_dtype
 
 logger = get_logger("benchmark.models.whisper")
 
@@ -27,6 +27,7 @@ class WhisperAdapter(ASRModelAdapter):
         super().__init__(name=name, model_id=model_id, supports_pnc=supports_pnc, language=language)
         self.device = resolve_device(device)
         self.dtype = resolve_dtype(dtype, self.device)
+        self._dtype = self.dtype
         self._processor = None
         self._model = None
 
@@ -74,7 +75,11 @@ class WhisperAdapter(ASRModelAdapter):
         input_features = inputs["input_features"].to(device=self.device, dtype=self.dtype)
         attention_mask = inputs["attention_mask"].to(device=self.device)
 
-        generate_kwargs: Dict[str, Any] = {"task": "transcribe"}
+        generate_kwargs: Dict[str, Any] = {
+            "task": "transcribe",
+            "num_beams": 1,
+            "do_sample": False,
+        }
         if self.language:
             generate_kwargs["language"] = self.language
         if is_longform:
@@ -88,6 +93,46 @@ class WhisperAdapter(ASRModelAdapter):
         )
         texts = self._processor.batch_decode(generated_ids, skip_special_tokens=True)
         return [t.strip() for t in texts]
+
+    def transcribe_all(
+        self,
+        audios: Sequence[np.ndarray],
+        sampling_rate: int = 16000,
+        batch_size: int = 8,
+        max_audio_sec_per_batch: Optional[float] = None,
+        on_advance: Optional[Callable[[int], None]] = None,
+    ) -> List[str]:
+        """Keep short-form (<=30s) and long-form (>30s) samples in separate batches."""
+        if self._processor is None or self._model is None:
+            raise RuntimeError("WhisperAdapter must be loaded before calling transcribe_all.")
+        if not audios:
+            return []
+
+        n_samples = int(self._processor.feature_extractor.n_samples)
+        short_indices = [i for i, a in enumerate(audios) if len(a) <= n_samples]
+        long_indices = [i for i, a in enumerate(audios) if len(a) > n_samples]
+        preds: List[str] = [""] * len(audios)
+
+        for indices, min_padded in ((short_indices, n_samples), (long_indices, 0)):
+            if not indices:
+                continue
+            group_audios = [audios[i] for i in indices]
+            batches = build_batches(
+                group_audios,
+                batch_size=batch_size,
+                max_audio_sec_per_batch=max_audio_sec_per_batch,
+                sampling_rate=sampling_rate,
+                min_padded_samples=min_padded,
+            )
+            offset = 0
+            for batch in batches:
+                batch_preds = self.transcribe_batch(batch, sampling_rate=sampling_rate)
+                for pred in batch_preds:
+                    preds[indices[offset]] = pred
+                    offset += 1
+                if on_advance is not None:
+                    on_advance(len(batch_preds))
+        return preds
 
     def unload(self) -> None:
         self._processor = None
