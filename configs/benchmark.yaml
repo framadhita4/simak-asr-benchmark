@@ -67,8 +67,6 @@ datasets:
     enabled: true
 
 models:
-  # --- Target + Core Baselines ---
-  # --- Target + Core Baselines (batch_size tuned as T4 16GB FP16 starting points) ---
   - name: simak-asr-50m-turboctc
     model_id: framadhita/simak-asr-50m-turboctc
     backend: simak_asr
@@ -89,8 +87,6 @@ models:
     trust_remote_code: false
     enabled: true
 
-  - name: whisper-small
-    model_id: openai/whisper-small
   - name: whisper-base
     model_id: openai/whisper-base
     backend: whisper
@@ -101,8 +97,6 @@ models:
     trust_remote_code: false
     enabled: true
 
-  - name: whisper-base
-    model_id: openai/whisper-base
   - name: whisper-small
     model_id: openai/whisper-small
     backend: whisper
