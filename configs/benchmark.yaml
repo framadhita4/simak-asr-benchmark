@@ -148,3 +148,13 @@ models:
     trust_remote_code: false
     nemo_filename: releases/v0.1-pilot/beo-tdt-0.6b-v0.1-pilot.nemo
     enabled: true
+
+  - name: tinyasr-id-ms
+    model_id: TelegramMessenger/TinyASR
+    backend: tinyasr
+    checkpoint_dir: checkpoints/float32/id-ms
+    supports_pnc: true
+    language: id
+    batch_size: 16
+    trust_remote_code: false
+    enabled: true

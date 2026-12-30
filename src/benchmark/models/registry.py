@@ -2,6 +2,7 @@ from benchmark.config import ModelConfig
 from benchmark.models.base import ASRModelAdapter
 from benchmark.models.conformer import NeMoFastConformerAdapter
 from benchmark.models.simak_asr import SimakASRAdapter
+from benchmark.models.tinyasr import TinyASRAdapter
 from benchmark.models.whisper import WhisperAdapter
 
 
@@ -41,5 +42,15 @@ def create_model_adapter(
             device=device,
             dtype=dtype,
             nemo_filename=cfg.nemo_filename,
+        )
+    if cfg.backend == "tinyasr":
+        return TinyASRAdapter(
+            name=cfg.name,
+            model_id=cfg.model_id,
+            checkpoint_dir=cfg.checkpoint_dir or "checkpoints/float32/id-ms",
+            supports_pnc=cfg.supports_pnc,
+            language=cfg.language,
+            device=device,
+            dtype=dtype,
         )
     raise ValueError(f"Unsupported model backend: {cfg.backend}")

@@ -28,13 +28,14 @@ class ModelConfig(BaseModel):
 
     name: str
     model_id: str
-    backend: Literal["simak_asr", "whisper", "nemo_fastconformer"]
+    backend: Literal["simak_asr", "whisper", "nemo_fastconformer", "tinyasr"]
     supports_pnc: bool = True
     language: str = "id"
     batch_size: Optional[int] = Field(default=None, ge=1)
     max_audio_sec_per_batch: Optional[float] = Field(default=None, gt=0.0)
     trust_remote_code: bool = False
     nemo_filename: Optional[str] = None
+    checkpoint_dir: Optional[str] = None
     enabled: bool = True
 
 
