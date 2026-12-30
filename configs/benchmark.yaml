@@ -155,6 +155,7 @@ models:
     checkpoint_dir: checkpoints/float32/id-ms
     supports_pnc: true
     language: id
-    batch_size: 16
+    batch_size: 32
+    batch_size: 64
     trust_remote_code: false
     enabled: true
