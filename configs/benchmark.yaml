@@ -48,7 +48,7 @@ datasets:
     split: test
     audio_column: wav
     text_column: text
-    has_pnc: true
+    has_pnc: false
     in_distribution: true
     trust_remote_code: false
     streaming_load: true
